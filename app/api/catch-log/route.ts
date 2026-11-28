@@ -38,9 +38,9 @@ export async function GET() {
       include: { sharedGroups: { select: { groupId: true } } },
     })
     return NextResponse.json({ catches })
-  } catch (err: any) {
+  } catch (err) {
     console.error('[GET /api/catch-log]', err)
-    return NextResponse.json({ error: err?.message ?? 'Server error' }, { status: 500 })
+    return NextResponse.json({ error: err instanceof Error ? err.message : 'Server error' }, { status: 500 })
   }
 }
 
@@ -97,8 +97,8 @@ export async function POST(req: NextRequest) {
       return catch_
     })
     return NextResponse.json(entry, { status: 201 })
-  } catch (err: any) {
+  } catch (err) {
     console.error('[POST /api/catch-log]', err)
-    return NextResponse.json({ error: err?.message ?? 'Server error' }, { status: 500 })
+    return NextResponse.json({ error: err instanceof Error ? err.message : 'Server error' }, { status: 500 })
   }
 }

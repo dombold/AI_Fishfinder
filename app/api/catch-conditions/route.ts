@@ -110,7 +110,7 @@ export async function GET(req: NextRequest) {
       waterDepthM,
       stationName: dayData?.nearestStation ?? null,
     })
-  } catch (err: any) {
+  } catch (err) {
     console.error('[GET /api/catch-conditions]', err)
     return NextResponse.json({ sst: null, tideDirection: null, moonPhase: null, waterDepthM: null, stationName: null })
   }

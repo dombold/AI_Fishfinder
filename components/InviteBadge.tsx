@@ -1,29 +1,39 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+
+/** Pending invite count, or null if it couldn't be fetched (keep the last known count). */
+async function fetchInviteCount(): Promise<number | null> {
+  try {
+    const res = await fetch('/api/invites')
+    if (!res.ok) return null
+    const data: { invites?: unknown[] } = await res.json()
+    return data.invites?.length ?? 0
+  } catch {
+    return null
+  }
+}
 
 export default function InviteBadge() {
   const [count, setCount] = useState(0)
   const router = useRouter()
 
-  const refresh = useCallback(async () => {
-    try {
-      const res = await fetch('/api/invites')
-      if (res.ok) {
-        const data = await res.json()
-        setCount(data.invites?.length ?? 0)
-      }
-    } catch {}
-  }, [])
-
   useEffect(() => {
-    refresh()
+    let active = true
+    const refresh = () => {
+      fetchInviteCount().then(n => {
+        if (active && n !== null) setCount(n)
+      })
+    }
 
-    const handleFocus = () => refresh()
-    window.addEventListener('focus', handleFocus)
-    return () => window.removeEventListener('focus', handleFocus)
-  }, [refresh])
+    refresh()
+    window.addEventListener('focus', refresh)
+    return () => {
+      active = false
+      window.removeEventListener('focus', refresh)
+    }
+  }, [])
 
   if (count === 0) return null
 

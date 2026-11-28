@@ -82,8 +82,47 @@ function avg(vals: (number | null)[]): number | null {
 }
 
 
+// ── External API response shapes (only the fields we read) ──────────────────
+
+type HourlySeries = (number | null)[]
+
+/** Open-Meteo marine API response — parallel hourly arrays */
+interface OpenMeteoMarineResponse {
+  hourly?: {
+    time?: string[]
+    wave_height?: HourlySeries
+    wave_direction?: HourlySeries
+    wave_period?: HourlySeries
+    swell_wave_height?: HourlySeries
+    swell_wave_direction?: HourlySeries
+    swell_wave_period?: HourlySeries
+    ocean_current_velocity?: HourlySeries
+    ocean_current_direction?: HourlySeries
+    sea_surface_temperature?: HourlySeries
+  }
+}
+
+/** WillyWeather wind entry — speed in km/h */
+interface WillyWindEntry { dateTime: string; speed: number | null; directionText?: string }
+/** WillyWeather swell entry — height in m, period in s */
+interface WillySwellEntry { dateTime: string; height: number | null; period: number | null; directionText?: string }
+interface WillyTideEntry { dateTime: string; height: number; type: string }
+interface WillyMoonEntry { phase?: string; percentageFull?: number; riseDateTime?: string; setDateTime?: string }
+interface WillyDay<E> { dateTime?: string; entries?: E[] }
+interface WillyForecastResponse {
+  location?: { sunrise?: string; sunset?: string }
+  forecasts?: {
+    wind?: { days?: WillyDay<WillyWindEntry>[] }
+    swell?: { days?: WillyDay<WillySwellEntry>[] }
+    moonphases?: { days?: WillyDay<WillyMoonEntry>[] }
+    tides?: { days?: WillyDay<WillyTideEntry>[] }
+  }
+}
+
+const isNum = (v: number | null | undefined): v is number => v != null && !isNaN(v)
+
 /** Convert Open-Meteo parallel arrays → array of hourly objects */
-function zipOpenMeteoHourly(data: any): HourlyRecord[] {
+function zipOpenMeteoHourly(data: OpenMeteoMarineResponse): HourlyRecord[] {
   const h = data.hourly
   if (!h?.time) return []
   return h.time.map((time: string, i: number) => ({
@@ -111,8 +150,8 @@ const PERIODS = [
 /** Summarise hourly Open-Meteo records into 5 named periods */
 function summariseByPeriod(
   records: HourlyRecord[],
-  windHourly: any[],            // WillyWeather wind entries  { dateTime, speed (km/h), directionText }
-  swellHourly: any[],           // WillyWeather swell entries { dateTime, height (m), period (s), directionText }
+  windHourly: WillyWindEntry[],
+  swellHourly: WillySwellEntry[],
   date: string,
   pressureHourly: PressureHourlyPoint[]
 ): PeriodSummary[] {
@@ -129,15 +168,15 @@ function summariseByPeriod(
       return h >= p.start && h < p.end
     })
 
-    const wind  = windHourly.filter((w: any) => inPeriod(w.dateTime))
-    const swell = swellHourly.filter((w: any) => inPeriod(w.dateTime))
+    const wind  = windHourly.filter(w => inPeriod(w.dateTime))
+    const swell = swellHourly.filter(w => inPeriod(w.dateTime))
 
     // Wind speed: WillyWeather returns km/h → convert to knots (×0.53996)
-    const windSpeedsKmh = wind.map((w: any) => w.speed).filter((v: any) => v != null && !isNaN(v))
-    const windDirTexts  = wind.map((w: any) => w.directionText).filter(Boolean)
-    const swellHts      = swell.map((w: any) => w.height).filter((v: any) => v != null && !isNaN(v))
-    const swellPers     = swell.map((w: any) => w.period).filter((v: any) => v != null && !isNaN(v))
-    const swellDirs     = swell.map((w: any) => w.directionText).filter(Boolean)
+    const windSpeedsKmh = wind.map(w => w.speed).filter(isNum)
+    const windDirTexts  = wind.map(w => w.directionText).filter(Boolean)
+    const swellHts      = swell.map(w => w.height).filter(isNum)
+    const swellPers     = swell.map(w => w.period).filter(isNum)
+    const swellDirs     = swell.map(w => w.directionText).filter(Boolean)
 
     const avgWindKts = windSpeedsKmh.length
       ? Math.round(windSpeedsKmh.reduce((a: number, b: number) => a + b, 0) / windSpeedsKmh.length * 0.53996)
@@ -375,8 +414,8 @@ async function fetchWillyWeatherData(lat: number, lng: number, dates: string[]) 
     return dates.map(date => ({
       date,
       tides: [] as TideEvent[],
-      windHourly: [],
-      swellHourly: [],
+      windHourly: [] as WillyWindEntry[],
+      swellHourly: [] as WillySwellEntry[],
       moonPhase: 'Waxing Gibbous',
       moonIllumination: 65,
       moonrise: `${date}T20:15:00`,
@@ -402,19 +441,19 @@ async function fetchWillyWeatherData(lat: number, lng: number, dates: string[]) 
 
   const [forecastRes, tideRes] = await Promise.all([fetch(weatherUrl), fetch(tideUrl)])
   if (!forecastRes.ok) throw new Error(`WillyWeather forecast failed: ${forecastRes.status}`)
-  const forecastData = await forecastRes.json()
-  const tideData     = tideRes.ok ? await tideRes.json() : {}
+  const forecastData: WillyForecastResponse = await forecastRes.json()
+  const tideData: WillyForecastResponse     = tideRes.ok ? await tideRes.json() : {}
 
   return dates.map(date => {
-    const dayData = tideData?.forecasts?.tides?.days?.find((d: any) => d.dateTime?.startsWith(date))
-    const windDay = forecastData?.forecasts?.wind?.days?.find((d: any) => d.dateTime?.startsWith(date))
-    const swellDay = forecastData?.forecasts?.swell?.days?.find((d: any) => d.dateTime?.startsWith(date))
-    const moonDay = forecastData?.forecasts?.moonphases?.days?.find((d: any) => d.dateTime?.startsWith(date))
+    const dayData = tideData?.forecasts?.tides?.days?.find(d => d.dateTime?.startsWith(date))
+    const windDay = forecastData?.forecasts?.wind?.days?.find(d => d.dateTime?.startsWith(date))
+    const swellDay = forecastData?.forecasts?.swell?.days?.find(d => d.dateTime?.startsWith(date))
+    const moonDay = forecastData?.forecasts?.moonphases?.days?.find(d => d.dateTime?.startsWith(date))
 
     // WillyWeather datetimes use "YYYY-MM-DD HH:MM:SS" — normalise to ISO
     const toISO = (dt: string) => dt ? dt.replace(' ', 'T') : ''
 
-    const tides: TideEvent[] = (dayData?.entries ?? []).map((e: any) => ({
+    const tides: TideEvent[] = (dayData?.entries ?? []).map(e => ({
       time: toISO(e.dateTime),
       height: e.height,
       type: e.type === 'high' ? 'HIGH' : 'LOW',
@@ -541,7 +580,7 @@ function computePressureTrendForDay(hours: PressureHourlyPoint[]): { hPa: number
  *  Returns empty hourly data for inland/shallow-coastal points where the
  *  marine grid has no coverage — wind/tide data from WillyWeather still shows.
  */
-async function fetchOpenMeteoMarine(lat: number, lng: number, startDate: string, endDate: string) {
+async function fetchOpenMeteoMarine(lat: number, lng: number, startDate: string, endDate: string): Promise<OpenMeteoMarineResponse> {
   const url = new URL('https://marine-api.open-meteo.com/v1/marine')
   url.searchParams.set('latitude', String(lat))
   url.searchParams.set('longitude', String(lng))
@@ -604,9 +643,9 @@ export async function fetchAllMarineData(
 
     const periods = summariseByPeriod(hourlyRecords, willy.windHourly || [], willy.swellHourly || [], date, dayPressure)
 
-    const windHourly = (willy.windHourly || []).map((e: any) => ({
+    const windHourly = (willy.windHourly || []).map(e => ({
       time: e.dateTime.replace(' ', 'T'),
-      speedKts: Math.round(e.speed * 0.53996 * 10) / 10,
+      speedKts: Math.round((e.speed ?? 0) * 0.53996 * 10) / 10,
       directionText: e.directionText ?? 'N/A',
     }))
 

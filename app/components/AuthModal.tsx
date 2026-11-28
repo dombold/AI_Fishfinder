@@ -386,7 +386,7 @@ export default function AuthModal({ defaultView = 'signin' }: AuthModalProps) {
                     Reset Password
                   </h2>
                   <p style={{ color: 'var(--color-mist)', fontSize: '0.875rem', marginBottom: '1.5rem', lineHeight: 1.6 }}>
-                    Enter your email and we'll send you a reset link.
+                    Enter your email and we&apos;ll send you a reset link.
                   </p>
 
                   {forgotError && (

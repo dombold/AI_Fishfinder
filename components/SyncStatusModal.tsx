@@ -14,17 +14,28 @@ export default function SyncStatusModal({ open, onClose }: Props) {
   const [syncing, setSyncing] = useState(false)
   const [result, setResult] = useState<{ synced: number; failed: number } | null>(null)
 
+  // Clear the previous sync result each time the sheet opens (adjust state during
+  // render rather than in an effect — https://react.dev/learn/you-might-not-need-an-effect)
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) setResult(null)
+  }
+
   const refresh = useCallback(async () => {
     const items = await listPendingCatches()
     setPending(items)
   }, [])
 
+  // Reload the pending list whenever the sheet opens
   useEffect(() => {
-    if (open) {
-      refresh()
-      setResult(null)
-    }
-  }, [open, refresh])
+    if (!open) return
+    let active = true
+    listPendingCatches().then(items => {
+      if (active) setPending(items)
+    })
+    return () => { active = false }
+  }, [open])
 
   useEffect(() => {
     window.addEventListener('catches-synced', refresh)

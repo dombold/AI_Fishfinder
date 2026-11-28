@@ -13,8 +13,8 @@ export async function GET() {
       orderBy: { date: 'desc' },
     })
     return NextResponse.json({ catches })
-  } catch (err: any) {
+  } catch (err) {
     console.error('[GET /api/catch-log/newsletter]', err)
-    return NextResponse.json({ error: err?.message ?? 'Server error' }, { status: 500 })
+    return NextResponse.json({ error: err instanceof Error ? err.message : 'Server error' }, { status: 500 })
   }
 }

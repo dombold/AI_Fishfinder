@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, Suspense } from 'react'
+import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 
 function ResetPasswordForm() {
@@ -20,12 +21,12 @@ function ResetPasswordForm() {
         <p style={{ color: 'var(--color-warning)', fontSize: '0.9375rem', marginBottom: '1rem' }}>
           This reset link is invalid or has expired.
         </p>
-        <a
+        <Link
           href="/"
           style={{ color: 'var(--color-seafoam)', fontSize: '0.875rem', textDecoration: 'none', fontWeight: 500 }}
         >
           ← Back to sign in
-        </a>
+        </Link>
       </div>
     )
   }
@@ -72,12 +73,12 @@ function ResetPasswordForm() {
         <p style={{ color: 'var(--color-mist)', fontSize: '0.875rem', marginBottom: '1.5rem' }}>
           You can now sign in with your new password.
         </p>
-        <a
+        <Link
           href="/"
           style={{ color: 'var(--color-seafoam)', fontSize: '0.875rem', textDecoration: 'none', fontWeight: 500 }}
         >
           ← Sign in
-        </a>
+        </Link>
       </div>
     )
   }
@@ -146,9 +147,9 @@ function ResetPasswordForm() {
       </form>
 
       <p style={{ marginTop: '1.25rem', textAlign: 'center' }}>
-        <a href="/" style={{ color: 'var(--color-seafoam)', fontSize: '0.875rem', textDecoration: 'none', fontWeight: 500 }}>
+        <Link href="/" style={{ color: 'var(--color-seafoam)', fontSize: '0.875rem', textDecoration: 'none', fontWeight: 500 }}>
           ← Back to sign in
-        </a>
+        </Link>
       </p>
     </div>
   )
@@ -159,9 +160,9 @@ export default function ResetPasswordPage() {
     <div style={{ minHeight: '100vh', background: 'radial-gradient(ellipse at 70% 0%, #0E2A45 0%, #0B1929 50%, #061018 100%)', display: 'flex', flexDirection: 'column' }}>
 
       <header style={{ padding: '1.25rem 2rem', display: 'flex', alignItems: 'center', borderBottom: '1px solid rgba(107,143,163,0.1)' }}>
-        <a href="/">
+        <Link href="/">
           <img src="/logo-mark.svg" alt="AI Fishfinder" style={{ height: '30px', width: 'auto' }} />
-        </a>
+        </Link>
       </header>
 
       <main style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>

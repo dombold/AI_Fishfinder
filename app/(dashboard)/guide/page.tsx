@@ -120,7 +120,7 @@ export default async function GuidePage() {
             </div>
             <div style={stepRow}>
               <span style={stepNumber}>2</span>
-              <p style={stepText}><strong style={{ color: 'var(--color-foam)' }}>Log in</strong> — use your credentials at the login screen. You'll be taken straight to the Plan dashboard.</p>
+              <p style={stepText}><strong style={{ color: 'var(--color-foam)' }}>Log in</strong> — use your credentials at the login screen. You&apos;ll be taken straight to the Plan dashboard.</p>
             </div>
             <div style={stepRow}>
               <span style={stepNumber}>3</span>
@@ -148,7 +148,7 @@ export default async function GuidePage() {
             </div>
             <div style={stepRow}>
               <span style={stepNumber}>3</span>
-              <p style={stepText}><strong style={{ color: 'var(--color-foam)' }}>Choose Boat or Beach</strong> — this tells the AI how you're fishing. <em>Boat</em> unlocks offshore species and frames tactics around trolling, deep dropping, and anchoring over structure. <em>Beach</em> focuses on shore-accessible species and covers surfcasting, rock fishing, and estuary techniques. This choice also filters the species list to only show what's realistically catchable from that platform.</p>
+              <p style={stepText}><strong style={{ color: 'var(--color-foam)' }}>Choose Boat or Beach</strong> — this tells the AI how you&apos;re fishing. <em>Boat</em> unlocks offshore species and frames tactics around trolling, deep dropping, and anchoring over structure. <em>Beach</em> focuses on shore-accessible species and covers surfcasting, rock fishing, and estuary techniques. This choice also filters the species list to only show what&apos;s realistically catchable from that platform.</p>
             </div>
             <div style={stepRow}>
               <span style={stepNumber}>4</span>
@@ -221,7 +221,7 @@ export default async function GuidePage() {
           </div>
           <div style={tipBox}>
             <p style={{ color: 'var(--color-mist)', fontSize: '0.875rem', lineHeight: 1.6, margin: 0 }}>
-              <strong style={{ color: 'var(--color-current)' }}>Tip:</strong> For best results, use a clear photo with good lighting showing the fish's side profile. If EXIF location data is embedded in your photo, the coordinate field auto-fills. You can also paste coordinates from any GPS device or app — all standard formats are accepted.
+              <strong style={{ color: 'var(--color-current)' }}>Tip:</strong> For best results, use a clear photo with good lighting showing the fish&apos;s side profile. If EXIF location data is embedded in your photo, the coordinate field auto-fills. You can also paste coordinates from any GPS device or app — all standard formats are accepted.
             </p>
           </div>
         </section>
@@ -244,7 +244,7 @@ export default async function GuidePage() {
             </div>
             <div style={stepRow}>
               <span style={stepNumber}>4</span>
-              <p style={stepText}><strong style={{ color: 'var(--color-foam)' }}>Use My Location</strong> — tap the <em>📍 Use My Location</em> button to pin your current GPS position without needing to drop a pin on the map. This works even without mobile data — the phone's GPS hardware is used directly.</p>
+              <p style={stepText}><strong style={{ color: 'var(--color-foam)' }}>Use My Location</strong> — tap the <em>📍 Use My Location</em> button to pin your current GPS position without needing to drop a pin on the map. This works even without mobile data — the phone&apos;s GPS hardware is used directly.</p>
             </div>
             <div style={stepRow}>
               <span style={stepNumber}>5</span>
@@ -349,7 +349,7 @@ export default async function GuidePage() {
             <div style={{ display: 'grid', gap: '1rem' }}>
               <div style={{ padding: '1rem 1.25rem', background: 'rgba(107,143,163,0.06)', borderRadius: '8px', border: '1px solid rgba(107,143,163,0.1)' }}>
                 <p style={{ fontWeight: 600, color: 'var(--color-seafoam)', fontSize: '0.9375rem', marginBottom: '0.375rem' }}>Active Closures</p>
-                <p style={{ color: 'var(--color-mist)', fontSize: '0.875rem', lineHeight: 1.6, margin: 0 }}>Lists current WA fishing closures by species and bioregion. Check this before every trip — closures are updated from WA DPIRD data and any active closure in your plan's location will trigger a warning during plan generation.</p>
+                <p style={{ color: 'var(--color-mist)', fontSize: '0.875rem', lineHeight: 1.6, margin: 0 }}>Lists current WA fishing closures by species and bioregion. Check this before every trip — closures are updated from WA DPIRD data and any active closure in your plan&apos;s location will trigger a warning during plan generation.</p>
               </div>
               <div style={{ padding: '1rem 1.25rem', background: 'rgba(107,143,163,0.06)', borderRadius: '8px', border: '1px solid rgba(107,143,163,0.1)' }}>
                 <p style={{ fontWeight: 600, color: 'var(--color-seafoam)', fontSize: '0.9375rem', marginBottom: '0.375rem' }}>Safety Guidelines</p>
@@ -404,7 +404,7 @@ export default async function GuidePage() {
           <h2 style={h2Style}>9. Biometric Login (Passkeys)</h2>
           <div className="card" style={{ padding: '1.5rem', marginBottom: '1rem' }}>
             <p style={{ color: 'var(--color-mist)', fontSize: '0.9375rem', lineHeight: 1.7, marginBottom: '1.25rem' }}>
-              Passkeys let you log in with your device's biometric sensor — fingerprint, Face ID, or Windows Hello — instead of typing a password. Once registered, a single tap signs you straight in.
+              Passkeys let you log in with your device&apos;s biometric sensor — fingerprint, Face ID, or Windows Hello — instead of typing a password. Once registered, a single tap signs you straight in.
             </p>
             <div style={stepRow}>
               <span style={stepNumber}>1</span>
@@ -412,7 +412,7 @@ export default async function GuidePage() {
             </div>
             <div style={stepRow}>
               <span style={stepNumber}>2</span>
-              <p style={stepText}><strong style={{ color: 'var(--color-foam)' }}>Register a passkey</strong> — scroll to the <em>Passkeys</em> section and click <em>Add passkey</em>. Your browser will prompt you to use your fingerprint, Face ID, or device PIN. Give the passkey a name to identify it (e.g. "iPhone" or "Work laptop").</p>
+              <p style={stepText}><strong style={{ color: 'var(--color-foam)' }}>Register a passkey</strong> — scroll to the <em>Passkeys</em> section and click <em>Add passkey</em>. Your browser will prompt you to use your fingerprint, Face ID, or device PIN. Give the passkey a name to identify it (e.g. &quot;iPhone&quot; or &quot;Work laptop&quot;).</p>
             </div>
             <div style={stepRow}>
               <span style={stepNumber}>3</span>
@@ -475,7 +475,7 @@ export default async function GuidePage() {
         {/* Footer CTA */}
         <div style={{ textAlign: 'center', paddingTop: '1rem', borderTop: '1px solid rgba(107,143,163,0.1)' }}>
           <p style={{ color: 'var(--color-mist)', fontSize: '0.9375rem', lineHeight: 1.7, marginBottom: '1.25rem' }}>
-            Still have questions? We're happy to help.
+            Still have questions? We&apos;re happy to help.
           </p>
           <a href="/contact" className="btn-primary" style={{ display: 'inline-block', textDecoration: 'none', fontSize: '0.9375rem' }}>
             Contact Support

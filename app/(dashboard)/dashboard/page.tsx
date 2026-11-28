@@ -161,8 +161,8 @@ export default function DashboardPage() {
       })
 
       router.push(`/plan/${sessionId}`)
-    } catch (err: any) {
-      setError(err.message || 'Something went wrong')
+    } catch (err) {
+      setError((err instanceof Error && err.message) || 'Something went wrong')
       setLoading(false)
     }
   }

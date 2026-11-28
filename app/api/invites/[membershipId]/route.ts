@@ -32,8 +32,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ me
       await prisma.groupMembership.delete({ where: { id: membershipId } })
       return new NextResponse(null, { status: 204 })
     }
-  } catch (err: any) {
+  } catch (err) {
     console.error('[PATCH /api/invites/[membershipId]]', err)
-    return NextResponse.json({ error: err?.message ?? 'Server error' }, { status: 500 })
+    return NextResponse.json({ error: err instanceof Error ? err.message : 'Server error' }, { status: 500 })
   }
 }

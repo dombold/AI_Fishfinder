@@ -129,11 +129,11 @@ export async function POST(req: NextRequest) {
     })
 
     return NextResponse.json({ success: true, planCount: plans.length })
-  } catch (err: any) {
+  } catch (err) {
     console.error('Plan generation error:', err)
     await prisma.fishingSession.update({
       where: { id: sessionId },
-      data: { status: 'ERROR', errorMessage: err?.message ?? 'Unknown error' },
+      data: { status: 'ERROR', errorMessage: err instanceof Error ? err.message : 'Unknown error' },
     })
     return NextResponse.json({ error: 'Plan generation failed' }, { status: 500 })
   }

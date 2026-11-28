@@ -44,7 +44,7 @@ export async function batchDepths(coords: { lat: number; lng: number }[]): Promi
     const locs = coords.map(c => `${c.lat},${c.lng}`).join('|')
     const res = await fetch(`${GEBCO_API}?locations=${locs}`, { signal: AbortSignal.timeout(10000) })
     const data = await res.json()
-    return data.results?.map((r: any) => r.elevation ?? null) ?? coords.map(() => null)
+    return data.results?.map((r: { elevation?: number | null }) => r.elevation ?? null) ?? coords.map(() => null)
   } catch {
     return coords.map(() => null)
   }

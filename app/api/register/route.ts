@@ -42,8 +42,8 @@ export async function POST(req: NextRequest) {
     )
 
     return NextResponse.json({ success: true }, { status: 201 })
-  } catch (err: any) {
-    console.error('[POST /api/register]', err?.message ?? err)
+  } catch (err) {
+    console.error('[POST /api/register]', err instanceof Error ? err.message : err)
     return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }
 }

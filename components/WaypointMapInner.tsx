@@ -2,6 +2,7 @@
 
 import 'leaflet/dist/leaflet.css'
 import { useEffect, useRef, useState } from 'react'
+import type { Map as LeafletMap } from 'leaflet'
 import BOAT_RAMPS from '@/lib/data/boat-ramps.json'
 import { WA_STATIONS } from '@/lib/marine-api'
 
@@ -14,6 +15,18 @@ interface Waypoint {
 }
 
 type MapMode = 'map' | 'satellite'
+
+/** Catch fields the map markers read from /api/catch-log, /newsletter and /api/groups/catches */
+interface CatchMarker {
+  latitude: number
+  longitude: number
+  species: string
+  quantity: number
+  date: string
+}
+
+/** Leaflet stamps the container with _leaflet_id; clearing it lets a fresh map mount there. */
+type LeafletContainer = HTMLDivElement & { _leaflet_id?: number }
 
 const TILES: Record<MapMode, { url: string; attribution: string }[]> = {
   map: [
@@ -36,15 +49,15 @@ const TILES: Record<MapMode, { url: string; attribution: string }[]> = {
 
 export default function WaypointMapInner({ waypoints }: { waypoints: Waypoint[] }) {
   const containerRef = useRef<HTMLDivElement>(null)
-  const mapRef       = useRef<any>(null)
+  const mapRef       = useRef<LeafletMap | null>(null)
   const [ready, setReady] = useState(false)
   const [mode, setMode]   = useState<MapMode>('satellite')
   const [showBoatRamps, setShowBoatRamps]               = useState(false)
   const [showWeatherStations, setShowWeatherStations]   = useState(false)
   const [showMyCatches, setShowMyCatches]               = useState(false)
   const [showNewsletterCatches, setShowNewsletterCatches] = useState(false)
-  const [myCatchData, setMyCatchData]                   = useState<any[] | null>(null)
-  const [newsletterCatchData, setNewsletterCatchData]   = useState<any[] | null>(null)
+  const [myCatchData, setMyCatchData]                   = useState<CatchMarker[] | null>(null)
+  const [newsletterCatchData, setNewsletterCatchData]   = useState<CatchMarker[] | null>(null)
 
   const center: [number, number] = [
     waypoints.reduce((s, w) => s + w.latitude, 0) / waypoints.length,
@@ -54,19 +67,20 @@ export default function WaypointMapInner({ waypoints }: { waypoints: Waypoint[] 
   // ── Initialize Leaflet map ─────────────────────────────────────
   useEffect(() => {
     let mounted = true
+    const container = containerRef.current as LeafletContainer | null
 
     import('leaflet').then((mod) => {
       if (!mounted) return
 
       const L = mod.default
 
-      const el = containerRef.current
+      const el = container
       if (!el) return
 
       // Guard: React 18 StrictMode runs effects twice — if this container
       // already has a Leaflet map, bail out. The cleanup will remove it and
       // clear _leaflet_id so the next legitimate mount proceeds cleanly.
-      if ((el as any)._leaflet_id) return
+      if (el._leaflet_id) return
 
       const map = L.map(el, {
         center,
@@ -83,9 +97,7 @@ export default function WaypointMapInner({ waypoints }: { waypoints: Waypoint[] 
       mounted = false
       try { mapRef.current?.remove() } catch {}
       mapRef.current = null
-      if (containerRef.current) {
-        ;(containerRef.current as any)._leaflet_id = undefined
-      }
+      if (container) container._leaflet_id = undefined
       setReady(false)
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -110,7 +122,7 @@ export default function WaypointMapInner({ waypoints }: { waypoints: Waypoint[] 
       const map = mapRef.current
       if (!map) return
 
-      map.eachLayer((layer: any) => { try { map.removeLayer(layer) } catch {} })
+      map.eachLayer(layer => { try { map.removeLayer(layer) } catch {} })
 
       TILES[mode].forEach(({ url, attribution }) => {
         L.tileLayer(url, { attribution }).addTo(map)
@@ -170,7 +182,7 @@ export default function WaypointMapInner({ waypoints }: { waypoints: Waypoint[] 
           iconSize:   [26, 26],
           iconAnchor: [13, 13],
         })
-        myCatchData.forEach((c: any) => {
+        myCatchData.forEach(c => {
           L.marker([c.latitude, c.longitude], { icon: catchIcon })
             .bindPopup(`<div style="font-family:sans-serif;min-width:140px;"><strong>${c.species}</strong> × ${c.quantity}<div style="font-size:0.8em;color:#666;margin-top:3px;">${c.date}</div></div>`)
             .addTo(map)
@@ -184,7 +196,7 @@ export default function WaypointMapInner({ waypoints }: { waypoints: Waypoint[] 
           iconSize:   [26, 26],
           iconAnchor: [13, 13],
         })
-        newsletterCatchData.forEach((c: any) => {
+        newsletterCatchData.forEach(c => {
           L.marker([c.latitude, c.longitude], { icon: newsletterIcon })
             .bindPopup(`<div style="font-family:sans-serif;min-width:140px;"><strong>${c.species}</strong> × ${c.quantity}<div style="font-size:0.8em;color:#666;margin-top:3px;">${c.date}</div><em style="font-size:0.8em;color:#888;">RecFishWest</em></div>`)
             .addTo(map)

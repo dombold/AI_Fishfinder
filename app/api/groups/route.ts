@@ -32,9 +32,9 @@ export async function GET() {
     }))
 
     return NextResponse.json({ groups })
-  } catch (err: any) {
+  } catch (err) {
     console.error('[GET /api/groups]', err)
-    return NextResponse.json({ error: err?.message ?? 'Server error' }, { status: 500 })
+    return NextResponse.json({ error: err instanceof Error ? err.message : 'Server error' }, { status: 500 })
   }
 }
 
@@ -59,8 +59,8 @@ export async function POST(req: NextRequest) {
     })
 
     return NextResponse.json(group, { status: 201 })
-  } catch (err: any) {
+  } catch (err) {
     console.error('[POST /api/groups]', err)
-    return NextResponse.json({ error: err?.message ?? 'Server error' }, { status: 500 })
+    return NextResponse.json({ error: err instanceof Error ? err.message : 'Server error' }, { status: 500 })
   }
 }

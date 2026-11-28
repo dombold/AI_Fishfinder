@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { parseCoords, formatCoords } from '@/lib/parse-coords'
 
 interface CoordInputProps {
@@ -9,29 +9,34 @@ interface CoordInputProps {
 }
 
 export default function CoordInput({ value, onChange }: CoordInputProps) {
-  const [text, setText] = useState('')
-  const [status, setStatus] = useState<'idle' | 'valid' | 'invalid'>('idle')
+  const initial = value ? formatCoords(value.lat, value.lng) : null
+  const [text, setText] = useState(initial ?? '')
+  const [status, setStatus] = useState<'idle' | 'valid' | 'invalid'>(initial ? 'valid' : 'idle')
 
   // Track last value we pushed INTO the text field (from map/EXIF)
   // so we don't overwrite the user's typing with a reflected-back value.
-  const lastExternalRef = useRef<string | null>(null)
+  const [lastExternal, setLastExternal] = useState<string | null>(initial)
 
   // When value changes from outside (map click, EXIF), update the text field.
-  useEffect(() => {
-    if (value === null) return
-    const canonical = formatCoords(value.lat, value.lng)
-    // Only update text if this is genuinely an external change
-    if (lastExternalRef.current !== canonical) {
-      lastExternalRef.current = canonical
-      setText(canonical)
-      setStatus('valid')
+  // Done during render (not in an effect) so the input never shows a stale value.
+  const [prevValue, setPrevValue] = useState(value)
+  if (value !== prevValue) {
+    setPrevValue(value)
+    if (value !== null) {
+      const canonical = formatCoords(value.lat, value.lng)
+      // Only update text if this is genuinely an external change
+      if (lastExternal !== canonical) {
+        setLastExternal(canonical)
+        setText(canonical)
+        setStatus('valid')
+      }
     }
-  }, [value])
+  }
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const raw = e.target.value
     setText(raw)
-    lastExternalRef.current = null // user is typing — don't treat next value change as external
+    setLastExternal(null) // user is typing — don't treat next value change as external
 
     if (raw.trim() === '') {
       setStatus('idle')

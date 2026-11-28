@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { listPendingCatches } from '@/lib/offline-db'
 
 interface Props {
@@ -10,24 +10,23 @@ interface Props {
 export default function PendingSyncBadge({ onClick }: Props) {
   const [count, setCount] = useState(0)
 
-  const refresh = useCallback(async () => {
-    const items = await listPendingCatches()
-    setCount(items.length)
-  }, [])
-
   useEffect(() => {
-    refresh()
-
-    const handleSync = () => refresh()
-    const handlePending = () => refresh()
-
-    window.addEventListener('catches-synced', handleSync)
-    window.addEventListener('pending-catches-changed', handlePending)
-    return () => {
-      window.removeEventListener('catches-synced', handleSync)
-      window.removeEventListener('pending-catches-changed', handlePending)
+    let active = true
+    const refresh = () => {
+      listPendingCatches().then(items => {
+        if (active) setCount(items.length)
+      })
     }
-  }, [refresh])
+
+    refresh()
+    window.addEventListener('catches-synced', refresh)
+    window.addEventListener('pending-catches-changed', refresh)
+    return () => {
+      active = false
+      window.removeEventListener('catches-synced', refresh)
+      window.removeEventListener('pending-catches-changed', refresh)
+    }
+  }, [])
 
   if (count === 0) return null
 

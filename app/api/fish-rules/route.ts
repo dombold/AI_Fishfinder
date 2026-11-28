@@ -26,8 +26,8 @@ export async function POST(req: NextRequest) {
     const closures = checkFishingClosures(latitude, longitude, 'boat', 'both', [canonicalSpecies])
 
     return NextResponse.json({ bioregion, regulation, closures })
-  } catch (err: any) {
+  } catch (err) {
     console.error('[POST /api/fish-rules]', err)
-    return NextResponse.json({ error: err?.message ?? 'Server error' }, { status: 500 })
+    return NextResponse.json({ error: err instanceof Error ? err.message : 'Server error' }, { status: 500 })
   }
 }

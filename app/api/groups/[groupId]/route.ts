@@ -33,9 +33,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ gr
 
     const updated = await prisma.group.update({ where: { id: groupId }, data: updates })
     return NextResponse.json({ group: { id: updated.id, name: updated.name, avatar: updated.avatar } })
-  } catch (err: any) {
+  } catch (err) {
     console.error('[PATCH /api/groups/[groupId]]', err)
-    return NextResponse.json({ error: err?.message ?? 'Server error' }, { status: 500 })
+    return NextResponse.json({ error: err instanceof Error ? err.message : 'Server error' }, { status: 500 })
   }
 }
 
@@ -51,8 +51,8 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ g
 
     await prisma.group.delete({ where: { id: groupId } })
     return new NextResponse(null, { status: 204 })
-  } catch (err: any) {
+  } catch (err) {
     console.error('[DELETE /api/groups/[groupId]]', err)
-    return NextResponse.json({ error: err?.message ?? 'Server error' }, { status: 500 })
+    return NextResponse.json({ error: err instanceof Error ? err.message : 'Server error' }, { status: 500 })
   }
 }

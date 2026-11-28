@@ -25,8 +25,8 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ g
     })
 
     return new NextResponse(null, { status: 204 })
-  } catch (err: any) {
+  } catch (err) {
     console.error('[DELETE /api/groups/[groupId]/members/[userId]]', err)
-    return NextResponse.json({ error: err?.message ?? 'Server error' }, { status: 500 })
+    return NextResponse.json({ error: err instanceof Error ? err.message : 'Server error' }, { status: 500 })
   }
 }

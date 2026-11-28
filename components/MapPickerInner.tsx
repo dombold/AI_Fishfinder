@@ -2,6 +2,7 @@
 
 import 'leaflet/dist/leaflet.css'
 import { useEffect, useRef, useState } from 'react'
+import type { Layer, LeafletMouseEvent, Map as LeafletMap, Marker } from 'leaflet'
 import BOAT_RAMPS from '@/lib/data/boat-ramps.json'
 import { WA_STATIONS } from '@/lib/marine-api'
 
@@ -10,6 +11,22 @@ const WA_BOUNDS = { minLat: -35, maxLat: -13, minLng: 113, maxLng: 129 }
 const WA_CENTER: [number, number] = [-25.5, 121.5]
 
 type MapMode = 'map' | 'satellite'
+
+/** Catch fields the map markers read from /api/catch-log, /newsletter and /api/groups/catches */
+interface CatchMarker {
+  latitude: number
+  longitude: number
+  species: string
+  quantity: number
+  date: string
+}
+interface GroupCatchMarker extends CatchMarker {
+  groupId: string
+  user: { username: string }
+}
+
+/** Leaflet stamps the container with _leaflet_id; clearing it lets a fresh map mount there. */
+type LeafletContainer = HTMLDivElement & { _leaflet_id?: number }
 
 interface Props {
   value: { lat: number; lng: number } | null
@@ -38,17 +55,17 @@ const TILES: Record<MapMode, { url: string; attribution: string }[]> = {
 
 export default function MapPickerInner({ value, onChange, height = 640 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
-  const mapRef      = useRef<any>(null)
-  const markerRef   = useRef<any>(null)
-  const layersRef              = useRef<any[]>([])
-  const boatRampLayersRef        = useRef<any[]>([])
-  const weatherStationLayersRef  = useRef<any[]>([])
-  const myCatchLayersRef         = useRef<any[]>([])
-  const newsletterCatchLayersRef = useRef<any[]>([])
-  const groupCatchLayersRef      = useRef<any[]>([])
-  const myCatchDataRef           = useRef<any[] | null>(null)
-  const newsletterCatchDataRef   = useRef<any[] | null>(null)
-  const groupCatchDataRef        = useRef<{ catches: any[]; groups: { id: string; name: string }[] } | null>(null)
+  const mapRef      = useRef<LeafletMap | null>(null)
+  const markerRef   = useRef<Marker | null>(null)
+  const layersRef              = useRef<Layer[]>([])
+  const boatRampLayersRef        = useRef<Layer[]>([])
+  const weatherStationLayersRef  = useRef<Layer[]>([])
+  const myCatchLayersRef         = useRef<Layer[]>([])
+  const newsletterCatchLayersRef = useRef<Layer[]>([])
+  const groupCatchLayersRef      = useRef<Layer[]>([])
+  const myCatchDataRef           = useRef<CatchMarker[] | null>(null)
+  const newsletterCatchDataRef   = useRef<CatchMarker[] | null>(null)
+  const groupCatchDataRef        = useRef<{ catches: GroupCatchMarker[]; groups: { id: string; name: string }[] } | null>(null)
   const [mode, setMode] = useState<MapMode>('satellite')
   const [ready, setReady] = useState(false)
   const [showBoatRamps, setShowBoatRamps]               = useState(false)
@@ -60,7 +77,8 @@ export default function MapPickerInner({ value, onChange, height = 640 }: Props)
   // ── Initialize map ────────────────────────────────────────────
   useEffect(() => {
     let mounted = true
-    let map: any = null
+    let map: LeafletMap | null = null
+    const container = containerRef.current as LeafletContainer | null
 
     import('leaflet').then((mod) => {
       // Guard: if the effect was cleaned up before the async import resolved
@@ -71,31 +89,31 @@ export default function MapPickerInner({ value, onChange, height = 640 }: Props)
       const L = mod.default
 
       // Fix default icon URLs
-      delete (L.Icon.Default.prototype as any)._getIconUrl
+      delete (L.Icon.Default.prototype as L.Icon.Default & { _getIconUrl?: unknown })._getIconUrl
       L.Icon.Default.mergeOptions({
         iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon-2x.png',
         iconUrl:       'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png',
         shadowUrl:     'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
       })
 
-      const el = containerRef.current
+      const el = container
       if (!el) return
 
       // If this container already has a Leaflet map (React 18 StrictMode runs
       // effects twice), skip — the cleanup from the first run will remove it
       // and clear _leaflet_id so the next legitimate mount proceeds cleanly.
-      if ((el as any)._leaflet_id) return
+      if (el._leaflet_id) return
 
       map = L.map(el, {
         center: WA_CENTER,
         zoom: 5,
-        maxBounds: [[-38, 108], [-10, 134]] as any,
+        maxBounds: [[-38, 108], [-10, 134]],
         maxBoundsViscosity: 0.9,
       })
 
       mapRef.current = map
 
-      map.on('click', (e: any) => {
+      map.on('click', (e: LeafletMouseEvent) => {
         const { lat, lng } = e.latlng
         if (lat < WA_BOUNDS.minLat || lat > WA_BOUNDS.maxLat ||
             lng < WA_BOUNDS.minLng || lng > WA_BOUNDS.maxLng) return
@@ -116,9 +134,7 @@ export default function MapPickerInner({ value, onChange, height = 640 }: Props)
       myCatchLayersRef.current = []
       newsletterCatchLayersRef.current = []
       groupCatchLayersRef.current = []
-      if (containerRef.current) {
-        ;(containerRef.current as any)._leaflet_id = undefined
-      }
+      if (container) container._leaflet_id = undefined
       setReady(false)
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -217,7 +233,7 @@ export default function MapPickerInner({ value, onChange, height = 640 }: Props)
         iconSize:   [26, 26],
         iconAnchor: [13, 13],
       })
-      ;(myCatchDataRef.current ?? []).forEach((c: any) => {
+      ;(myCatchDataRef.current ?? []).forEach(c => {
         const marker = L.marker([c.latitude, c.longitude], { icon }).bindPopup(
           `<div style="font-family:sans-serif;min-width:140px;"><strong>${c.species}</strong> × ${c.quantity}<div style="font-size:0.8em;color:#666;margin-top:3px;">${c.date}</div></div>`
         )
@@ -248,7 +264,7 @@ export default function MapPickerInner({ value, onChange, height = 640 }: Props)
         iconSize:   [26, 26],
         iconAnchor: [13, 13],
       })
-      ;(newsletterCatchDataRef.current ?? []).forEach((c: any) => {
+      ;(newsletterCatchDataRef.current ?? []).forEach(c => {
         const marker = L.marker([c.latitude, c.longitude], { icon }).bindPopup(
           `<div style="font-family:sans-serif;min-width:140px;"><strong>${c.species}</strong> × ${c.quantity}<div style="font-size:0.8em;color:#666;margin-top:3px;">${c.date}</div><em style="font-size:0.8em;color:#888;">RecFishWest</em></div>`
         )
@@ -282,7 +298,7 @@ export default function MapPickerInner({ value, onChange, height = 640 }: Props)
       const { catches: gCatches, groups } = groupCatchDataRef.current
       const groupIndex = new Map(groups.map((g, i) => [g.id, i]))
       const groupName  = new Map(groups.map(g => [g.id, g.name]))
-      gCatches.forEach((c: any) => {
+      gCatches.forEach(c => {
         const idx   = (groupIndex.get(c.groupId) ?? 0) % GROUP_COLORS.length
         const color = GROUP_COLORS[idx]
         const icon  = L.divIcon({
