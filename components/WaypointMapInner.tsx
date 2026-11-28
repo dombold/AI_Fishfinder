@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Map as LeafletMap } from 'leaflet'
 import BOAT_RAMPS from '@/lib/data/boat-ramps.json'
 import { WA_STATIONS } from '@/lib/marine-api'
+import { escapeHtml } from '@/lib/escape-html'
 
 interface Waypoint {
   name: string
@@ -139,9 +140,9 @@ export default function WaypointMapInner({ waypoints }: { waypoints: Waypoint[] 
         L.marker([wp.latitude, wp.longitude], { icon: wpIcon })
           .bindPopup(`
             <div style="font-family: sans-serif; min-width: 160px;">
-              <strong>${i + 1}. ${wp.name}</strong>
-              ${wp.depth ? `<div>Depth: ${wp.depth}</div>` : ''}
-              <div style="font-size: 0.8em; margin-top: 4px;">${wp.notes}</div>
+              <strong>${i + 1}. ${escapeHtml(wp.name)}</strong>
+              ${wp.depth ? `<div>Depth: ${escapeHtml(wp.depth)}</div>` : ''}
+              <div style="font-size: 0.8em; margin-top: 4px;">${escapeHtml(wp.notes)}</div>
             </div>
           `)
           .addTo(map)
@@ -156,7 +157,7 @@ export default function WaypointMapInner({ waypoints }: { waypoints: Waypoint[] 
         })
         ;(BOAT_RAMPS as { name: string; lat: number; lng: number; region: string }[]).forEach((ramp) => {
           L.marker([ramp.lat, ramp.lng], { icon: boatIcon })
-            .bindPopup(`<div style="font-family:sans-serif;min-width:140px;"><strong>${ramp.name}</strong><div style="font-size:0.8em;color:#666;margin-top:3px;">${ramp.region}</div></div>`)
+            .bindPopup(`<div style="font-family:sans-serif;min-width:140px;"><strong>${escapeHtml(ramp.name)}</strong><div style="font-size:0.8em;color:#666;margin-top:3px;">${escapeHtml(ramp.region)}</div></div>`)
             .addTo(map)
         })
       }
@@ -170,7 +171,7 @@ export default function WaypointMapInner({ waypoints }: { waypoints: Waypoint[] 
         })
         WA_STATIONS.forEach((station) => {
           L.marker([station.lat, station.lng], { icon: stationIcon })
-            .bindPopup(`<div style="font-family:sans-serif;min-width:140px;"><strong>${station.name}</strong><div style="font-size:0.8em;color:#666;margin-top:3px;">Station ID: ${station.id}</div></div>`)
+            .bindPopup(`<div style="font-family:sans-serif;min-width:140px;"><strong>${escapeHtml(station.name)}</strong><div style="font-size:0.8em;color:#666;margin-top:3px;">Station ID: ${escapeHtml(station.id)}</div></div>`)
             .addTo(map)
         })
       }
@@ -184,7 +185,7 @@ export default function WaypointMapInner({ waypoints }: { waypoints: Waypoint[] 
         })
         myCatchData.forEach(c => {
           L.marker([c.latitude, c.longitude], { icon: catchIcon })
-            .bindPopup(`<div style="font-family:sans-serif;min-width:140px;"><strong>${c.species}</strong> × ${c.quantity}<div style="font-size:0.8em;color:#666;margin-top:3px;">${c.date}</div></div>`)
+            .bindPopup(`<div style="font-family:sans-serif;min-width:140px;"><strong>${escapeHtml(c.species)}</strong> × ${escapeHtml(c.quantity)}<div style="font-size:0.8em;color:#666;margin-top:3px;">${escapeHtml(c.date)}</div></div>`)
             .addTo(map)
         })
       }
@@ -198,7 +199,7 @@ export default function WaypointMapInner({ waypoints }: { waypoints: Waypoint[] 
         })
         newsletterCatchData.forEach(c => {
           L.marker([c.latitude, c.longitude], { icon: newsletterIcon })
-            .bindPopup(`<div style="font-family:sans-serif;min-width:140px;"><strong>${c.species}</strong> × ${c.quantity}<div style="font-size:0.8em;color:#666;margin-top:3px;">${c.date}</div><em style="font-size:0.8em;color:#888;">RecFishWest</em></div>`)
+            .bindPopup(`<div style="font-family:sans-serif;min-width:140px;"><strong>${escapeHtml(c.species)}</strong> × ${escapeHtml(c.quantity)}<div style="font-size:0.8em;color:#666;margin-top:3px;">${escapeHtml(c.date)}</div><em style="font-size:0.8em;color:#888;">RecFishWest</em></div>`)
             .addTo(map)
         })
       }

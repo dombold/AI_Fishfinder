@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Layer, LeafletMouseEvent, Map as LeafletMap, Marker } from 'leaflet'
 import BOAT_RAMPS from '@/lib/data/boat-ramps.json'
 import { WA_STATIONS } from '@/lib/marine-api'
+import { escapeHtml } from '@/lib/escape-html'
 
 // WA bounding box
 const WA_BOUNDS = { minLat: -35, maxLat: -13, minLng: 113, maxLng: 129 }
@@ -178,7 +179,7 @@ export default function MapPickerInner({ value, onChange, height = 640 }: Props)
       })
       ;(BOAT_RAMPS as { name: string; lat: number; lng: number; region: string }[]).forEach((ramp) => {
         const marker = L.marker([ramp.lat, ramp.lng], { icon }).bindPopup(
-          `<div style="font-family:sans-serif;min-width:140px;"><strong>${ramp.name}</strong><div style="font-size:0.8em;color:#666;margin-top:3px;">${ramp.region}</div></div>`
+          `<div style="font-family:sans-serif;min-width:140px;"><strong>${escapeHtml(ramp.name)}</strong><div style="font-size:0.8em;color:#666;margin-top:3px;">${escapeHtml(ramp.region)}</div></div>`
         )
         marker.addTo(map)
         boatRampLayersRef.current.push(marker)
@@ -204,7 +205,7 @@ export default function MapPickerInner({ value, onChange, height = 640 }: Props)
       })
       WA_STATIONS.forEach((station) => {
         const marker = L.marker([station.lat, station.lng], { icon }).bindPopup(
-          `<div style="font-family:sans-serif;min-width:140px;"><strong>${station.name}</strong><div style="font-size:0.8em;color:#666;margin-top:3px;">Station ID: ${station.id}</div></div>`
+          `<div style="font-family:sans-serif;min-width:140px;"><strong>${escapeHtml(station.name)}</strong><div style="font-size:0.8em;color:#666;margin-top:3px;">Station ID: ${escapeHtml(station.id)}</div></div>`
         )
         marker.addTo(map)
         weatherStationLayersRef.current.push(marker)
@@ -235,7 +236,7 @@ export default function MapPickerInner({ value, onChange, height = 640 }: Props)
       })
       ;(myCatchDataRef.current ?? []).forEach(c => {
         const marker = L.marker([c.latitude, c.longitude], { icon }).bindPopup(
-          `<div style="font-family:sans-serif;min-width:140px;"><strong>${c.species}</strong> × ${c.quantity}<div style="font-size:0.8em;color:#666;margin-top:3px;">${c.date}</div></div>`
+          `<div style="font-family:sans-serif;min-width:140px;"><strong>${escapeHtml(c.species)}</strong> × ${escapeHtml(c.quantity)}<div style="font-size:0.8em;color:#666;margin-top:3px;">${escapeHtml(c.date)}</div></div>`
         )
         marker.addTo(map)
         myCatchLayersRef.current.push(marker)
@@ -266,7 +267,7 @@ export default function MapPickerInner({ value, onChange, height = 640 }: Props)
       })
       ;(newsletterCatchDataRef.current ?? []).forEach(c => {
         const marker = L.marker([c.latitude, c.longitude], { icon }).bindPopup(
-          `<div style="font-family:sans-serif;min-width:140px;"><strong>${c.species}</strong> × ${c.quantity}<div style="font-size:0.8em;color:#666;margin-top:3px;">${c.date}</div><em style="font-size:0.8em;color:#888;">RecFishWest</em></div>`
+          `<div style="font-family:sans-serif;min-width:140px;"><strong>${escapeHtml(c.species)}</strong> × ${escapeHtml(c.quantity)}<div style="font-size:0.8em;color:#666;margin-top:3px;">${escapeHtml(c.date)}</div><em style="font-size:0.8em;color:#888;">RecFishWest</em></div>`
         )
         marker.addTo(map)
         newsletterCatchLayersRef.current.push(marker)
@@ -309,7 +310,7 @@ export default function MapPickerInner({ value, onChange, height = 640 }: Props)
         })
         const name = groupName.get(c.groupId) ?? 'Group'
         const marker = L.marker([c.latitude, c.longitude], { icon }).bindPopup(
-          `<div style="font-family:sans-serif;min-width:160px;"><strong>${c.species}</strong> × ${c.quantity}<div style="font-size:0.8em;color:#666;margin-top:3px;">${c.date}</div><div style="font-size:0.8em;color:#888;margin-top:2px;">${c.user.username} · ${name}</div></div>`
+          `<div style="font-family:sans-serif;min-width:160px;"><strong>${escapeHtml(c.species)}</strong> × ${escapeHtml(c.quantity)}<div style="font-size:0.8em;color:#666;margin-top:3px;">${escapeHtml(c.date)}</div><div style="font-size:0.8em;color:#888;margin-top:2px;">${escapeHtml(c.user.username)} · ${escapeHtml(name)}</div></div>`
         )
         marker.addTo(map)
         groupCatchLayersRef.current.push(marker)
