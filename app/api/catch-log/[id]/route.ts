@@ -65,7 +65,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json(updated)
   } catch (err) {
     console.error('[PATCH /api/catch-log/[id]]', err)
-    return NextResponse.json({ error: err instanceof Error ? err.message : 'Server error' }, { status: 500 })
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }
 }
 
@@ -85,6 +85,6 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     return new NextResponse(null, { status: 204 })
   } catch (err) {
     console.error('[DELETE /api/catch-log/[id]]', err)
-    return NextResponse.json({ error: err instanceof Error ? err.message : 'Server error' }, { status: 500 })
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }
 }

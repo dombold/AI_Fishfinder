@@ -130,10 +130,11 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, planCount: plans.length })
   } catch (err) {
+    // Full error goes to the server log; the user sees a generic message (errorMessage is shown on the plan page)
     console.error('Plan generation error:', err)
     await prisma.fishingSession.update({
       where: { id: sessionId },
-      data: { status: 'ERROR', errorMessage: err instanceof Error ? err.message : 'Unknown error' },
+      data: { status: 'ERROR', errorMessage: 'Something went wrong while generating your plan. Please try again.' },
     })
     return NextResponse.json({ error: 'Plan generation failed' }, { status: 500 })
   }

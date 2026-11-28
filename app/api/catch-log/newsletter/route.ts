@@ -15,6 +15,6 @@ export async function GET() {
     return NextResponse.json({ catches })
   } catch (err) {
     console.error('[GET /api/catch-log/newsletter]', err)
-    return NextResponse.json({ error: err instanceof Error ? err.message : 'Server error' }, { status: 500 })
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }
 }

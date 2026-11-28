@@ -34,6 +34,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ me
     }
   } catch (err) {
     console.error('[PATCH /api/invites/[membershipId]]', err)
-    return NextResponse.json({ error: err instanceof Error ? err.message : 'Server error' }, { status: 500 })
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }
 }

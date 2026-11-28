@@ -66,6 +66,6 @@ export async function GET(_req: NextRequest) {
     return NextResponse.json({ catches: catchesWithGroup, groups })
   } catch (err) {
     console.error('[GET /api/groups/catches]', err)
-    return NextResponse.json({ error: err instanceof Error ? err.message : 'Server error' }, { status: 500 })
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }
 }

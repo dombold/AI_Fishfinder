@@ -22,6 +22,6 @@ export async function GET() {
     return NextResponse.json({ invites })
   } catch (err) {
     console.error('[GET /api/invites]', err)
-    return NextResponse.json({ error: err instanceof Error ? err.message : 'Server error' }, { status: 500 })
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }
 }

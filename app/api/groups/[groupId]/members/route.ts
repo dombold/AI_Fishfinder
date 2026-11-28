@@ -29,7 +29,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ grou
     return NextResponse.json({ members: memberships.map(m => ({ ...m.user, joinedAt: m.createdAt })) })
   } catch (err) {
     console.error('[GET /api/groups/[groupId]/members]', err)
-    return NextResponse.json({ error: err instanceof Error ? err.message : 'Server error' }, { status: 500 })
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }
 }
 
@@ -69,6 +69,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ gro
     return NextResponse.json(membership, { status: 201 })
   } catch (err) {
     console.error('[POST /api/groups/[groupId]/members]', err)
-    return NextResponse.json({ error: err instanceof Error ? err.message : 'Server error' }, { status: 500 })
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }
 }

@@ -35,6 +35,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ grou
     return NextResponse.json({ catches })
   } catch (err) {
     console.error('[GET /api/groups/[groupId]/catches]', err)
-    return NextResponse.json({ error: err instanceof Error ? err.message : 'Server error' }, { status: 500 })
+    return NextResponse.json({ error: 'Server error' }, { status: 500 })
   }
 }
