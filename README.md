@@ -126,13 +126,19 @@ Three background jobs run every Friday, triggered via HTTP (cron, systemd timer,
 | `POST /api/cron/update-crowd-data` | Friday 03:00 | Aggregate community catch logs and newsletter reports into per-bioregion crowd summaries |
 | `POST /api/cron/send-weekly-digest` | Friday 04:00 | Email opted-in users the weekly fishing intelligence digest |
 
-Example crontab (run on the server):
+Example crontab for the app's user (`crontab -e` on the server):
 
 ```cron
-0 2 * * 5  curl -s -X POST http://localhost:3000/api/cron/parse-recfishwest -H "x-cron-secret: $CRON_SECRET" >> /var/log/ai-fishfinder-newsletter.log 2>&1
-0 3 * * 5  curl -s -X POST http://localhost:3000/api/cron/update-crowd-data -H "x-cron-secret: $CRON_SECRET" >> /var/log/ai-fishfinder-crowd.log 2>&1
-0 4 * * 5  curl -s -X POST http://localhost:3000/api/cron/send-weekly-digest -H "x-cron-secret: $CRON_SECRET" >> /var/log/ai-fishfinder-digest.log 2>&1
+# cron passes these to each job's shell, so $CRON_SECRET expands below.
+# Use the same value as CRON_SECRET in the app's .env.
+CRON_SECRET=replace-with-the-value-from-.env
+
+0 2 * * 5  curl -s -X POST http://localhost:3000/api/cron/parse-recfishwest -H "x-cron-secret: $CRON_SECRET" >> $HOME/logs/ai-fishfinder-newsletter.log 2>&1
+0 3 * * 5  curl -s -X POST http://localhost:3000/api/cron/update-crowd-data -H "x-cron-secret: $CRON_SECRET" >> $HOME/logs/ai-fishfinder-crowd.log 2>&1
+0 4 * * 5  curl -s -X POST http://localhost:3000/api/cron/send-weekly-digest -H "x-cron-secret: $CRON_SECRET" >> $HOME/logs/ai-fishfinder-digest.log 2>&1
 ```
+
+Create the log folder first (`mkdir -p ~/logs`). The log files must be somewhere the cron user can write: if the shell can't open the `>>` target, it skips the command entirely and nothing is logged. These jobs once pointed at `/var/log/`, which a normal user can't write, and silently never ran.
 
 ---
 

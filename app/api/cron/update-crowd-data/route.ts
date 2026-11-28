@@ -4,7 +4,8 @@
  *
  * Trigger via system cron (see deployment docs):
  *   0 3 * * 5  curl -s -X POST http://localhost:3000/api/cron/update-crowd-data \
- *     -H "x-cron-secret: $CRON_SECRET" >> /var/log/ai-fishfinder-crowd.log 2>&1
+ *     -H "x-cron-secret: $CRON_SECRET" >> $HOME/logs/ai-fishfinder-crowd.log 2>&1
+ *   (see README "Cron Jobs": the log path must be writable by the cron user)
  *
  * Also callable manually for initial DB seeding.
  */

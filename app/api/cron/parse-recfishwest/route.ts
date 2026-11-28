@@ -5,7 +5,8 @@
  *
  * Trigger via system cron (runs Friday 2 AM, before Sunday aggregation):
  *   0 2 * * 5  curl -s -X POST http://localhost:3000/api/cron/parse-recfishwest \
- *     -H "x-cron-secret: $CRON_SECRET" >> /var/log/ai-fishfinder-newsletter.log 2>&1
+ *     -H "x-cron-secret: $CRON_SECRET" >> $HOME/logs/ai-fishfinder-newsletter.log 2>&1
+ *   (see README "Cron Jobs": the log path must be writable by the cron user)
  */
 
 import { NextRequest, NextResponse } from 'next/server'

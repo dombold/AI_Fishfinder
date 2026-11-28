@@ -3,7 +3,8 @@
  *
  * Trigger via system cron (Friday 4 AM, after parse-recfishwest at 2 AM and update-crowd-data at 3 AM):
  *   0 4 * * 5  curl -s -X POST http://localhost:3000/api/cron/send-weekly-digest \
- *     -H "x-cron-secret: $CRON_SECRET" >> /var/log/ai-fishfinder-digest.log 2>&1
+ *     -H "x-cron-secret: $CRON_SECRET" >> $HOME/logs/ai-fishfinder-digest.log 2>&1
+ *   (see README "Cron Jobs": the log path must be writable by the cron user)
  * Security: requires x-cron-secret header matching CRON_SECRET env var.
  */
 
