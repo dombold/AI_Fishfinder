@@ -1,8 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { verifyAuthenticationResponse } from "@simplewebauthn/server";
-import { isoBase64URL } from "@simplewebauthn/server/helpers";
 import { RP_ID, ORIGIN } from "@/lib/webauthn";
-import type { AuthenticatorTransportFuture } from "@simplewebauthn/types";
 import { encode } from "next-auth/jwt";
 import { cookies } from "next/headers";
 
@@ -45,11 +43,11 @@ export async function POST(req: Request) {
       expectedChallenge: challengeRecord.challenge,
       expectedOrigin: ORIGIN,
       expectedRPID: RP_ID,
-      authenticator: {
-        credentialID: isoBase64URL.toBuffer(credential.credentialId),
-        credentialPublicKey: new Uint8Array(credential.publicKey),
+      credential: {
+        id: credential.credentialId,
+        publicKey: new Uint8Array(credential.publicKey),
         counter: Number(credential.counter),
-        transports: credential.transports as AuthenticatorTransportFuture[] | undefined,
+        transports: credential.transports,
       },
       requireUserVerification: true,
     });
