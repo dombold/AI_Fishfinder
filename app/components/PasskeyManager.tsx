@@ -21,7 +21,7 @@ export default function PasskeyManager() {
 
   useEffect(() => {
     if (!window.PublicKeyCredential) {
-      setSupported(false);
+      Promise.resolve(false).then(setSupported);
       return;
     }
     PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()

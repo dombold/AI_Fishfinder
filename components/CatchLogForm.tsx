@@ -6,6 +6,7 @@ import exifr from 'exifr'
 import CoordInput from './CoordInput'
 import { resizeImage } from '@/lib/image-utils'
 import { addPendingCatch, addPendingEdit } from '@/lib/offline-db'
+import { useOnlineStatus } from '@/lib/use-online-status'
 
 const MapPicker = dynamic(() => import('./MapPicker'), { ssr: false })
 
@@ -51,18 +52,7 @@ const labelStyle: React.CSSProperties = {
 export default function CatchLogForm({ onSuccess, catchId, initialValues }: Props) {
   const isEditing = !!catchId
 
-  const [isOnline, setIsOnline] = useState(true)
-  useEffect(() => {
-    setIsOnline(navigator.onLine)
-    const handleOnline  = () => setIsOnline(true)
-    const handleOffline = () => setIsOnline(false)
-    window.addEventListener('online',  handleOnline)
-    window.addEventListener('offline', handleOffline)
-    return () => {
-      window.removeEventListener('online',  handleOnline)
-      window.removeEventListener('offline', handleOffline)
-    }
-  }, [])
+  const isOnline = useOnlineStatus()
 
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(
     initialValues?.latitude != null ? { lat: initialValues.latitude, lng: initialValues.longitude } : null
@@ -96,7 +86,8 @@ export default function CatchLogForm({ onSuccess, catchId, initialValues }: Prop
 
   const [shared, setShared] = useState(initialValues?.shared ?? true)
   const [groups, setGroups] = useState<{ id: string; name: string }[]>([])
-  const [groupsLoading, setGroupsLoading] = useState(false)
+  const [groupsLoaded, setGroupsLoaded] = useState(false)
+  const groupsLoading = isOnline && !groupsLoaded
   const [sharedGroupIds, setSharedGroupIds] = useState<string[]>(initialValues?.sharedGroupIds ?? [])
 
   // Conditions state
@@ -104,14 +95,18 @@ export default function CatchLogForm({ onSuccess, catchId, initialValues }: Prop
   const [tideDirection, setTideDirection] = useState<string>(initialValues?.tideDirection ?? '')
   const [moonPhase, setMoonPhase] = useState<string>(initialValues?.moonPhase ?? '')
   const [waterDepthM, setWaterDepthM] = useState<string>(initialValues?.waterDepthM != null ? String(initialValues.waterDepthM) : '')
-  const [conditionsLoading, setConditionsLoading] = useState(false)
   const [conditionsFetched, setConditionsFetched] = useState(isEditing)
+  // Which conditions request is wanted right now (null = none); loading is derived from it
+  const conditionsKey = location && date && isOnline && !conditionsFetched
+    ? `${location.lat},${location.lng}|${date}|${captureTime}`
+    : null
+  const [failedConditionsKey, setFailedConditionsKey] = useState<string | null>(null)
+  const conditionsLoading = conditionsKey !== null && failedConditionsKey !== conditionsKey
 
   // Auto-fetch conditions when online + location + date are set
   useEffect(() => {
-    if (!location || !date || conditionsFetched || !isOnline) return
+    if (!conditionsKey || !location) return
     let cancelled = false
-    setConditionsLoading(true)
     const params = new URLSearchParams({
       lat: String(location.lat),
       lng: String(location.lng),
@@ -128,20 +123,18 @@ export default function CatchLogForm({ onSuccess, catchId, initialValues }: Prop
         if (data.waterDepthM != null) setWaterDepthM(String(data.waterDepthM))
         setConditionsFetched(true)
       })
-      .catch(() => {})
-      .finally(() => { if (!cancelled) setConditionsLoading(false) })
+      .catch(() => { if (!cancelled) setFailedConditionsKey(conditionsKey) })
     return () => { cancelled = true }
-  }, [location, date, captureTime, conditionsFetched, isOnline])
+  }, [conditionsKey]) // eslint-disable-line react-hooks/exhaustive-deps -- conditionsKey encodes location/date/captureTime
 
   // Fetch user's groups once (for per-group sharing checkboxes)
   useEffect(() => {
     if (!isOnline) return
-    setGroupsLoading(true)
     fetch('/api/groups')
       .then(r => r.json())
       .then(data => setGroups(data.groups ?? []))
       .catch(() => {})
-      .finally(() => setGroupsLoading(false))
+      .finally(() => setGroupsLoaded(true))
   }, [isOnline])
 
   async function processFile(file: File) {

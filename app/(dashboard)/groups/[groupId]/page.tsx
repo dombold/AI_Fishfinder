@@ -67,27 +67,27 @@ export default function GroupDetailPage() {
   const avatarInputRef = useRef<HTMLInputElement>(null)
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null)
 
-  const fetchAll = useCallback(async () => {
-    try {
-      const [gRes, mRes, cRes] = await Promise.all([
-        fetch(`/api/groups`),
-        fetch(`/api/groups/${groupId}/members`),
-        fetch(`/api/groups/${groupId}/catches`),
-      ])
+  const fetchAll = useCallback(() =>
+    Promise.all([
+      fetch(`/api/groups`),
+      fetch(`/api/groups/${groupId}/members`),
+      fetch(`/api/groups/${groupId}/catches`),
+    ])
+      .then(async ([gRes, mRes, cRes]) => {
+        if (mRes.status === 403) { router.replace('/groups'); return }
 
-      if (mRes.status === 403) { router.replace('/groups'); return }
+        const [gData, mData, cData] = await Promise.all([gRes.json(), mRes.json(), cRes.json()])
 
-      const [gData, mData, cData] = await Promise.all([gRes.json(), mRes.json(), cRes.json()])
+        // Find this group from the list
+        const found = gData.groups?.find((g: GroupDetail) => g.id === groupId)
+        if (found) setGroup(found)
 
-      // Find this group from the list
-      const found = gData.groups?.find((g: GroupDetail) => g.id === groupId)
-      if (found) setGroup(found)
-
-      setMembers(mData.members ?? [])
-      setCatches(cData.catches ?? [])
-    } catch {}
-    finally { setLoading(false) }
-  }, [groupId, router])
+        setMembers(mData.members ?? [])
+        setCatches(cData.catches ?? [])
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false)),
+  [groupId, router])
 
   useEffect(() => {
     fetchAll()

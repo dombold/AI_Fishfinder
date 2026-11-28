@@ -47,10 +47,7 @@ export default function CatchLogPage() {
       .catch(() => setLoading(false))
   }, [])
 
-  const refreshPending = useCallback(async () => {
-    const items = await listPendingCatches()
-    setPendingCatches(items)
-  }, [])
+  const refreshPending = useCallback(() => listPendingCatches().then(setPendingCatches), [])
 
   useEffect(() => {
     fetchCatches()

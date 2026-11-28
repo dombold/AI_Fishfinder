@@ -18,14 +18,13 @@ export default function InvitesPage() {
   const [loading, setLoading] = useState(true)
   const [actionId, setActionId] = useState<string | null>(null)
 
-  const fetchInvites = useCallback(async () => {
-    try {
-      const res = await fetch('/api/invites')
-      const data = await res.json()
-      setInvites(data.invites ?? [])
-    } catch {}
-    finally { setLoading(false) }
-  }, [])
+  const fetchInvites = useCallback(() =>
+    fetch('/api/invites')
+      .then(res => res.json())
+      .then(data => setInvites(data.invites ?? []))
+      .catch(() => {})
+      .finally(() => setLoading(false)),
+  [])
 
   useEffect(() => { fetchInvites() }, [fetchInvites])
 

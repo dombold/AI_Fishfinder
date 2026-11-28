@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, Suspense } from 'react'
+import { useState, useSyncExternalStore, Suspense } from 'react'
 import { signIn } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -21,14 +21,17 @@ function FingerprintIcon() {
   )
 }
 
+const noopSubscribe = () => () => {}
+
 function BiometricButton() {
-  const [supported, setSupported] = useState<boolean | null>(null)
+  // false on the server and during hydration, then the real value — same as the old mount effect
+  const supported = useSyncExternalStore(
+    noopSubscribe,
+    () => !!window.PublicKeyCredential,
+    () => false,
+  )
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    setSupported(typeof window !== 'undefined' && !!window.PublicKeyCredential)
-  }, [])
 
   if (!supported) return null
 

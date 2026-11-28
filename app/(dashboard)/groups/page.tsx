@@ -34,15 +34,16 @@ export default function GroupsPage() {
   const [showCreate, setShowCreate] = useState(false)
   const avatarInputRef = useRef<HTMLInputElement>(null)
 
-  const fetchData = useCallback(async () => {
-    try {
-      const [gRes, iRes] = await Promise.all([fetch('/api/groups'), fetch('/api/invites')])
-      const [gData, iData] = await Promise.all([gRes.json(), iRes.json()])
-      setGroups(gData.groups ?? [])
-      setInvites(iData.invites ?? [])
-    } catch {}
-    finally { setLoading(false) }
-  }, [])
+  const fetchData = useCallback(() =>
+    Promise.all([fetch('/api/groups'), fetch('/api/invites')])
+      .then(([gRes, iRes]) => Promise.all([gRes.json(), iRes.json()]))
+      .then(([gData, iData]) => {
+        setGroups(gData.groups ?? [])
+        setInvites(iData.invites ?? [])
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false)),
+  [])
 
   useEffect(() => { fetchData() }, [fetchData])
 

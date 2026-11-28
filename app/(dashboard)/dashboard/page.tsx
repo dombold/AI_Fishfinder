@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import MapPicker from '@/components/MapPicker'
 import CoordInput from '@/components/CoordInput'
@@ -30,15 +30,21 @@ function maxDateStr() {
   d.setDate(d.getDate() + 7)
   return localDateStr(d)
 }
+const noopSubscribe = () => () => {}
+const emptyString = () => ''
 
 export default function DashboardPage() {
   const router = useRouter()
 
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null)
-  const [startDate, setStartDate] = useState('')
-  const [endDate, setEndDate] = useState('')
-  const [minDate, setMinDate] = useState('')
-  const [maxDate, setMaxDate] = useState('')
+  // Dates come from the browser's clock only — '' on the server avoids a UTC vs local-time
+  // hydration mismatch. null = the user hasn't touched the field yet, so default to today.
+  const minDate = useSyncExternalStore(noopSubscribe, todayStr, emptyString)
+  const maxDate = useSyncExternalStore(noopSubscribe, maxDateStr, emptyString)
+  const [startDateInput, setStartDate] = useState<string | null>(null)
+  const [endDateInput, setEndDate] = useState<string | null>(null)
+  const startDate = startDateInput ?? minDate
+  const endDate = endDateInput ?? minDate
   const [fishingType, setFishingType] = useState<FishingType>('boat')
   const [targetType, setTargetType] = useState<TargetType>('pelagic')
   const [species, setSpecies] = useState<string[]>([])
@@ -49,42 +55,39 @@ export default function DashboardPage() {
   const [maxDistanceKm, setMaxDistanceKm] = useState<number | null>(null)
   const [planInstructions, setPlanInstructions] = useState('')
 
-  const [closureWarnings, setClosureWarnings] = useState<{ severity: string; message: string }[]>([])
   const [loading, setLoading] = useState(false)
   const [loadingStep, setLoadingStep] = useState('')
   const [error, setError] = useState('')
 
-  const [forecastDays, setForecastDays] = useState<ForecastDay[] | null>(null)
-  const [forecastLoading, setForecastLoading] = useState(false)
+  // Forecast preview result, tagged with the request it answers so a stale one is never shown
+  const [forecast, setForecast] = useState<{ key: string; days: ForecastDay[] | null } | null>(null)
 
-  // Initialise dates client-side only — avoids server/client UTC vs local-time mismatch
-  useEffect(() => {
-    const today = todayStr()
-    const max = maxDateStr()
-    setStartDate(today)
-    setEndDate(today)
-    setMinDate(today)
-    setMaxDate(max)
-  }, [])
+  // Changing location or fishing setup invalidates the chosen species
+  function handleLocationChange(loc: { lat: number; lng: number } | null) {
+    setLocation(loc)
+    setSpecies([])
+  }
+  function handleFishingTypeChange(ft: FishingType) {
+    setFishingType(ft)
+    setSpecies([])
+  }
+  function handleTargetTypeChange(tt: TargetType) {
+    setTargetType(tt)
+    setSpecies([])
+  }
 
   // Fetch available species — filtered by location lat when available
   useEffect(() => {
-    setSpecies([])
     const latParam = location ? `&lat=${location.lat}` : ''
     fetch(`/api/species?fishingType=${fishingType}&targetType=${targetType}${latParam}`)
       .then(r => r.json())
       .then(d => setAvailableSpecies(d.species ?? []))
   }, [fishingType, targetType, location])
 
-  // Check closures when location/type changes — always clear if no location
-  useEffect(() => {
-    if (!location) {
-      setClosureWarnings([])
-      return
-    }
-    const warnings = checkFishingClosures(location.lat, location.lng, fishingType, targetType, species)
-    setClosureWarnings(warnings)
-  }, [location, fishingType, targetType, species])
+  // Closure warnings for the current location and setup (none without a location)
+  const closureWarnings = location
+    ? checkFishingClosures(location.lat, location.lng, fishingType, targetType, species)
+    : []
 
   // Validate date range
   const dateError = (() => {
@@ -96,19 +99,20 @@ export default function DashboardPage() {
   })()
 
   // Fetch forecast preview when location + valid dates are set
-  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const forecastUrl = location && startDate && endDate && !dateError
+    ? `/api/forecast-preview?lat=${location.lat}&lng=${location.lng}&startDate=${startDate}&endDate=${endDate}`
+    : null
+  const forecastLoading = forecastUrl !== null && forecast?.key !== forecastUrl
+  const forecastDays = forecastUrl !== null && forecast?.key === forecastUrl ? forecast.days : null
   useEffect(() => {
-    if (!location || !startDate || !endDate || dateError) {
-      setForecastDays(null)
-      return
-    }
-    setForecastLoading(true)
-    fetch(`/api/forecast-preview?lat=${location.lat}&lng=${location.lng}&startDate=${startDate}&endDate=${endDate}`)
+    if (!forecastUrl) return
+    let active = true
+    fetch(forecastUrl)
       .then(r => r.json())
-      .then(d => setForecastDays(d.days ?? null))
-      .catch(() => setForecastDays(null))
-      .finally(() => setForecastLoading(false))
-  }, [location?.lat, location?.lng, startDate, endDate, dateError]) // eslint-disable-line react-hooks/exhaustive-deps
+      .then(d => { if (active) setForecast({ key: forecastUrl, days: d.days ?? null }) })
+      .catch(() => { if (active) setForecast({ key: forecastUrl, days: null }) })
+    return () => { active = false }
+  }, [forecastUrl])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -199,10 +203,10 @@ export default function DashboardPage() {
             <section className="card" style={{ padding: '1.5rem' }}>
               <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', color: 'var(--color-foam)', marginBottom: '0.25rem' }}>1. Fishing Location</h2>
               <p style={{ color: 'var(--color-mist)', fontSize: '0.8125rem', marginBottom: '1rem' }}>Click the map to drop a pin, or enter coordinates below.</p>
-              <MapPicker value={location} onChange={setLocation} />
+              <MapPicker value={location} onChange={handleLocationChange} />
               <div style={{ marginTop: '0.75rem' }}>
                 <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 600, color: 'var(--color-mist)', marginBottom: '0.375rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Or enter coordinates</label>
-                <CoordInput value={location} onChange={setLocation} />
+                <CoordInput value={location} onChange={handleLocationChange} />
               </div>
             </section>
 
@@ -268,7 +272,7 @@ export default function DashboardPage() {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                     {([['boat', 'Boat'], ['beach', 'Beach']] as [FishingType, string][]).map(([ft, label]) => (
                       <label key={ft} style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', cursor: 'pointer' }}>
-                        <input type="radio" name="fishingType" value={ft} checked={fishingType === ft} onChange={() => setFishingType(ft)} style={{ accentColor: 'var(--color-current)', width: 'auto' }} />
+                        <input type="radio" name="fishingType" value={ft} checked={fishingType === ft} onChange={() => handleFishingTypeChange(ft)} style={{ accentColor: 'var(--color-current)', width: 'auto' }} />
                         <span style={{ color: fishingType === ft ? 'var(--color-foam)' : 'var(--color-mist)', fontSize: '0.9375rem' }}>{label}</span>
                       </label>
                     ))}
@@ -279,7 +283,7 @@ export default function DashboardPage() {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                     {(['pelagic', 'demersal', 'both'] as TargetType[]).map(tt => (
                       <label key={tt} style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', cursor: 'pointer' }}>
-                        <input type="radio" name="targetType" value={tt} checked={targetType === tt} onChange={() => setTargetType(tt)} style={{ accentColor: 'var(--color-current)', width: 'auto' }} />
+                        <input type="radio" name="targetType" value={tt} checked={targetType === tt} onChange={() => handleTargetTypeChange(tt)} style={{ accentColor: 'var(--color-current)', width: 'auto' }} />
                         <span style={{ color: targetType === tt ? 'var(--color-foam)' : 'var(--color-mist)', fontSize: '0.9375rem', textTransform: 'capitalize' }}>{tt}</span>
                       </label>
                     ))}
