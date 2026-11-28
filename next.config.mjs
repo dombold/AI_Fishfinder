@@ -42,6 +42,9 @@ const catchLogHeaders = [
 ]
 
 const nextConfig = {
+  // Don't let `next dev` write AGENTS.md for AI coding agents — Claude Code reads
+  // CLAUDE.md, which points at the bundled Next.js docs instead.
+  agentRules: false,
   async headers() {
     return [
       {
